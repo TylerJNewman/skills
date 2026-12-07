@@ -8,7 +8,6 @@ import { randomUUID } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { readFileSync, statSync, writeFileSync } from 'node:fs';
 import { isAbsolute } from 'node:path';
-import { hostname } from 'node:os';
 import { browser, connect, endpoint } from './cdp.mjs';
 
 const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
@@ -154,28 +153,30 @@ export async function browserInstance() {
 
 // The profiles jb may open tabs in. `dev` is the dev@quantafinance.com test account,
 // which Tyler approved on 2026-10-05 for sending test messages to his work account.
-export const PROFILES = { work: null, personal: 'Profile 2', dev: 'Profile 3' };
+export const PROFILES = { work: null, personal: 'Profile 2', dev: null };
+const PROFILE_EMAILS = { work: 'tnewman@quantafinance.com', dev: 'dev@quantafinance.com' };
 
-export function profileDirectory(profile, infoCache, host = hostname()) {
+export function profileDirectory(profile, infoCache) {
   if (!Object.hasOwn(PROFILES, profile)) throw new Error(`unknown profile "${profile}"; jb opens only: ${Object.keys(PROFILES).join(', ')}`);
-  if (profile !== 'work') return PROFILES[profile];
-  if (host === 'Tylers-MacBook-Pro.local') {
-    const bound = infoCache?.Default;
-    if (bound?.name !== 'DEX - work' || typeof bound.user_name !== 'string' || !['', 'tnewman@quantafinance.com'].includes(bound.user_name.toLowerCase())) {
-      throw new Error('the bound DEX Work profile on this Mac is missing or has different account metadata. No tab opened');
+  if (!Object.hasOwn(PROFILE_EMAILS, profile)) {
+    const dir = PROFILES[profile];
+    const email = infoCache?.[dir]?.user_name;
+    if (typeof email === 'string' && email.toLowerCase().endsWith('@quantafinance.com')) {
+      throw new Error(`refusing ${profile} profile (${dir}): signed in as Quanta account ${email}. No tab opened`);
     }
-    return 'Default';
+    return dir;
   }
+  const email = PROFILE_EMAILS[profile];
   const matches = Object.entries(infoCache ?? {}).filter(([, info]) =>
-    typeof info?.user_name === 'string' && info.user_name.toLowerCase() === 'tnewman@quantafinance.com');
-  if (matches.length !== 1) throw new Error(`expected exactly one existing Chrome profile for tnewman@quantafinance.com; found ${matches.length}. No tab opened`);
+    typeof info?.user_name === 'string' && info.user_name.toLowerCase() === email);
+  if (matches.length !== 1) throw new Error(`expected exactly one existing Chrome profile for ${email}; found ${matches.length}. No tab opened`);
   const [directory] = matches[0];
-  if (!/^(Default|Profile [1-9]\d*)$/.test(directory)) throw new Error('Quanta Chrome profile has an unsupported directory name. No tab opened');
+  if (!/^(Default|Profile [1-9]\d*)$/.test(directory)) throw new Error(`Chrome profile for ${email} has an unsupported directory name. No tab opened`);
   return directory;
 }
 
 export async function openInDexWork(profile = 'work') {
-  const infoCache = profile === 'work' ? JSON.parse(readFileSync(`${DEX}/Local State`, 'utf8')).profile?.info_cache : undefined;
+  const infoCache = JSON.parse(readFileSync(`${DEX}/Local State`, 'utf8')).profile?.info_cache;
   const directory = profileDirectory(profile, infoCache);
   const blank = `${new URL('./blank.html', import.meta.url).href}#jb-${randomUUID()}`;
   return withBrowser(async (b) => {

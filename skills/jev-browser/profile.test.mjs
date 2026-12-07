@@ -1,31 +1,18 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { profileDirectory as resolveProfileDirectory } from './tab.mjs';
+import { profileDirectory } from './tab.mjs';
 
-const profileDirectory = (profile, cache, host = 'other-host') => resolveProfileDirectory(profile, cache, host);
-
-test('Pro Work uses the existing DEX work session despite blank Google metadata', () => {
+test('Work selects the unique Quanta profile even when Default is blank or personal', () => {
+  assert.equal(profileDirectory('work', {
+    Default: { name: 'DEX - work', user_name: 'tylerjnewman18@gmail.com' },
+    'Profile 2': { name: 'DEX - personal', user_name: '' },
+    'Profile 4': { name: 'quantafinance.com', user_name: 'tnewman@quantafinance.com' },
+    'Profile 5': { name: 'quantafinance.com', user_name: 'dev@quantafinance.com' },
+  }), 'Profile 4');
   assert.equal(profileDirectory('work', {
     Default: { name: 'DEX - work', user_name: '' },
-    'Profile 4': { name: 'Tyler', user_name: 'tnewman@quantafinance.com' },
-  }, 'Tylers-MacBook-Pro.local'), 'Default');
-});
-
-test('Pro Work refuses a missing, relabeled or personal session binding', () => {
-  for (const bound of [undefined, { name: 'Personal', user_name: '' }, { name: 'DEX - work', user_name: 'tylerjnewman18@gmail.com' }]) {
-    assert.throws(() => profileDirectory('work', {
-      ...(bound ? { Default: bound } : {}),
-      'Profile 4': { user_name: 'tnewman@quantafinance.com' },
-    }, 'Tylers-MacBook-Pro.local'), /bound DEX Work profile/);
-  }
-});
-
-test('Work selects Quanta when Default belongs to the personal account', () => {
-  assert.equal(profileDirectory('work', {
-    Default: { user_name: 'tylerjnewman18@gmail.com' },
-    'Profile 1': { user_name: 'tnewman@quantafinance.com' },
-    'Profile 2': { user_name: '' },
-  }), 'Profile 1');
+    'Profile 4': { name: 'Tyler', user_name: 'TNewman@QuantaFinance.com' },
+  }), 'Profile 4');
 });
 
 test('Work still selects Default when it belongs to Quanta', () => {
@@ -35,21 +22,52 @@ test('Work still selects Default when it belongs to Quanta', () => {
   }), 'Default');
 });
 
-test('Work refuses missing, ambiguous and unsupported Quanta profiles', () => {
-  for (const cache of [undefined, {}, { Default: { user_name: 'tylerjnewman18@gmail.com' } }]) {
+test('Work refuses missing, blank-only, ambiguous and unsupported Quanta profiles', () => {
+  for (const cache of [
+    undefined,
+    {},
+    { Default: { name: 'DEX - work', user_name: '' } },
+    { Default: { user_name: 'tylerjnewman18@gmail.com' } },
+  ]) {
     assert.throws(() => profileDirectory('work', cache), /found 0/);
   }
   assert.throws(() => profileDirectory('work', {
     Default: { user_name: 'tnewman@quantafinance.com' },
-    'Profile 1': { user_name: 'tnewman@quantafinance.com' },
+    'Profile 4': { user_name: 'tnewman@quantafinance.com' },
   }), /found 2/);
   assert.throws(() => profileDirectory('work', {
     '../outside': { user_name: 'tnewman@quantafinance.com' },
   }), /unsupported directory/);
 });
 
-test('Personal and dev retain their existing explicit directories', () => {
+test('Dev resolves the unique dev@quantafinance.com profile and refuses missing or ambiguous matches', () => {
+  assert.equal(profileDirectory('dev', {
+    'Profile 3': { name: 'quantafinance.com', user_name: '' },
+    'Profile 4': { name: 'quantafinance.com', user_name: 'tnewman@quantafinance.com' },
+    'Profile 5': { name: 'quantafinance.com', user_name: 'dev@quantafinance.com' },
+  }), 'Profile 5');
+  assert.throws(() => profileDirectory('dev', {
+    'Profile 3': { name: 'quantafinance.com', user_name: '' },
+    'Profile 4': { name: 'quantafinance.com', user_name: 'tnewman@quantafinance.com' },
+  }), /found 0/);
+  assert.throws(() => profileDirectory('dev', {
+    'Profile 3': { user_name: 'dev@quantafinance.com' },
+    'Profile 5': { user_name: 'dev@quantafinance.com' },
+  }), /found 2/);
+  assert.throws(() => profileDirectory('dev', {
+    '../outside': { user_name: 'dev@quantafinance.com' },
+  }), /unsupported directory/);
+});
+
+test('Personal retains Profile 2, refuses Quanta emails on Profile 2, and unknown profiles are rejected', () => {
   assert.equal(profileDirectory('personal'), 'Profile 2');
-  assert.equal(profileDirectory('dev'), 'Profile 3');
+  assert.equal(profileDirectory('personal', { 'Profile 2': { user_name: '' } }), 'Profile 2');
+  assert.equal(profileDirectory('personal', { 'Profile 2': { user_name: 'tylerjnewman18@gmail.com' } }), 'Profile 2');
+  for (const email of ['tnewman@quantafinance.com', 'dev@quantafinance.com', 'User@QuantaFinance.COM']) {
+    assert.throws(
+      () => profileDirectory('personal', { 'Profile 2': { user_name: email } }),
+      /refusing personal profile/,
+    );
+  }
   assert.throws(() => profileDirectory('other'), /unknown profile/);
 });
