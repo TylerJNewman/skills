@@ -1,6 +1,7 @@
 ---
 name: jev-computer-use
 description: Hybrid Jev navigation across browser and native apps. Use for Jev computer use or tasks crossing both surfaces; browser-only tasks use jev-browser.
+disable-model-invocation: true
 ---
 
 # Jev computer use
@@ -10,7 +11,8 @@ You own the task; Jev proposes the next navigation action. **Browser `jb` has be
 ## Route
 
 - Prefer an existing CLI, connector, deep link, or known sequence.
-- For browser UI, read the installed `jev-browser` skill and use its configured `jb`. Plex Web is browser UI.
+- For read-only `quantum.loan` or local Quantum browser QA (no live writes, chat input, or native controls needed), go straight in and straight out with `quantum-qa-auth` (`scripts/quantum-qa-auth.mjs in` / `out` for live read-only `agent-qa-` sessions over `railway ssh`; `local` for synthetic localhost) instead of driving Chrome login screens.
+- For interactive browser UI (live `quantum.loan` writes, chat input, human admin views, or non-Quantum sites), read the installed `jev-browser` skill and use its configured `jb`. Plex Web is browser UI.
 - For native UI, use the supported CUA tool. Keep screenshots, typing, settings changes, and recovery with you. Use the native experiment below only for named navigation controls.
 
 ## Native experiment

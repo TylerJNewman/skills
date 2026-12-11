@@ -1,6 +1,7 @@
 ---
 name: five-monkeys
 description: Find state bugs and UX dead ends through five adversarial user perspectives. Use for "5 Monkeys", "five monkeys", or a requested adversarial QA swarm on an app or feature.
+disable-model-invocation: true
 ---
 
 # Five Monkeys
@@ -9,7 +10,7 @@ Try to break the feature's state, not just complete its happy path. Take the tar
 
 ## Establish the playground
 
-Identify the feature, environment, expected behavior, and safe test data. Read the relevant app and browser instructions. Verify the active account and target before authenticated testing; each worker must establish its own actual access rather than assume cookies are shared. Use disposable local/test records for mutations. A QA request alone does not authorize real sends, purchases, deletes, or production data changes.
+Identify the feature, environment, expected behavior, and safe test data. Read the relevant app and browser instructions. Verify the active account and target before authenticated testing; each worker must establish its own actual access rather than assume cookies are shared. For Quantum QA, use `quantum-qa-auth` (`scripts/quantum-qa-auth.mjs local` on the synthetic localhost stack for mutating monkey passes; `scripts/quantum-qa-auth.mjs in` / `out` for read-only live `quantum.loan` passes) so every worker goes straight in and straight out without asking for human Google OAuth login. Use disposable local/test records for mutations. A QA request alone does not authorize real sends, purchases, deletes, or production data changes.
 
 Walk one normal flow to establish a baseline, then cover five lenses:
 
