@@ -1,45 +1,50 @@
 ---
 name: five-monkeys
-description: Find state bugs and UX dead ends through five adversarial user perspectives. Use for "5 Monkeys", "five monkeys", or a requested adversarial QA swarm on an app or feature.
+description: Stress-test any product, workflow, or system through five adversarial personas grounded in real state.
 disable-model-invocation: true
 ---
 
 # Five Monkeys
 
-Try to break the feature's state, not just complete its happy path. Take the target and existing authorization from the conversation. Default to a QA report; fix issues when fixes are already requested.
+Break the target's state transitions and interface seams, not just its happy path. Take the target and authorization boundary from the conversation. Default to a QA report; fix issues only when fixes are already requested.
 
 ## Establish the playground
 
-Identify the feature, environment, expected behavior, and safe test data. Read the relevant app and browser instructions. Verify the active account and target before authenticated testing; each worker must establish its own actual access rather than assume cookies are shared. For Quantum QA, use `quantum-qa-auth` (`scripts/quantum-qa-auth.mjs local` on the synthetic localhost stack for mutating monkey passes; `scripts/quantum-qa-auth.mjs in` / `out` for read-only live `quantum.loan` passes) so every worker goes straight in and straight out without asking for human Google OAuth login. Use disposable local/test records for mutations. A QA request alone does not authorize real sends, purchases, deletes, or production data changes.
+Map the target, environment, expected behavior, interface seams, and safe test data before attacking. Each worker establishes its own real access rather than assuming shared cookies or env. For Quantum web QA, authenticate with `quantum-qa-auth` (`scripts/quantum-qa-auth.mjs local` for mutating localhost runs; `in` / `out` for read-only live `quantum.loan` runs). Use disposable local or test records for mutations; real sends, purchases, deletes, or production changes require explicit authorization.
 
-Walk one normal flow to establish a baseline, then cover five lenses:
+Walk one normal flow (or trace the live happy path) to establish a baseline, then select five adversarial personas:
 
-| Lens | Attack |
+- **Web UI or screen target:** cover the five default user lenses:
+
+| Persona | Attack |
 | --- | --- |
-| Expert power user | Keyboard shortcuts, bulk operations, unusual operation order, repeated mode switches. |
-| First-time user | Empty states, unclear labels, defaults, missing context, getting lost and recovering. |
-| Low-confidence user | Plain-language comprehension, keyboard-only navigation, zoom, mistakes and recoverability. |
-| Impatient user | Rapid/repeated clicks, double submission, typing before loading ends, back/forward mid-flow. |
-| Interrupted user | Abandon and resume, refresh, two tabs, stale state, session expiry or offline recovery where safely testable. |
+| Expert power user | Keyboard shortcuts, bulk ops, unusual order, rapid mode switches. |
+| First-time user | Empty states, unclear labels, defaults, missing context, recovery. |
+| Low-confidence user | Plain-language clarity, keyboard-only navigation, zoom, mistake recovery. |
+| Impatient user | Rapid clicks, double submit, acting mid-load, back/forward mid-flow. |
+| Interrupted user | Abandon/resume, refresh, two tabs, stale state, session expiry or offline recovery. |
 
-Delegate independent lenses to available workers when supported, within the current worker limit; run remaining lenses sequentially. Give workers the same target and expected behavior, distinct test records, and report-only ownership so fixes do not collide. A single agent can cover all five lenses. Report uncovered lenses explicitly.
+- **System, CLI, API, workflow, or multi-surface target:** inventory the real **actors** and **interface seams** (external senders, operators, autonomous agents/hooks, queues/failover, rollback/config), then derive five domain-specific adversarial personas across the same five tensions: **impatient bursts**, **interruption/stale state**, **first-time or wrong-context operator**, **power-user/concurrency**, and **failure/split-brain recovery**.
 
-## Explore and verify
+Delegate independent personas to parallel report-only workers within the worker limit and run remaining personas sequentially. Give every worker the same target, expected behavior, and distinct disposable records. A single agent can cover all five. Name every uncovered persona explicitly.
 
-For each lens, exercise a few high-value deviations: partial input, misspellings, rapid toggles, cancellation, retry, navigating away and returning. Adapt these to the actual feature instead of running an irrelevant checklist. Check visible state against persistence/readback when the flow saves data. UI success alone does not establish that a save worked.
+## Attack and verify
 
-Reproduce suspected failures before reporting them as bugs. Separate observed failures, usability friction, and untested hypotheses. Capture the exact route, starting state, actions, expected/actual result, and a screenshot/log/readback when useful. If access or tools prevent execution, label the result as a review, not executed QA.
+For each persona, exercise high-value deviations along its seams: partial or messy input, burst timing, concurrent writes, cancellation, retry, stale tokens/config, cross-channel jumps, and abandon/resume. Verify visible or HTTP 200 outcomes against persistence, readback, or live config.
 
-Deduplicate by root cause and keep actionable findings. When fixing is in scope, finish discovery first, inspect every caller of the shared function being changed, apply the smallest root-cause fix, and rerun the reproducer. Leave one focused regression check for stable non-trivial logic. Keep exploratory UI notes disposable rather than adding brittle tests for every click.
+Ground every suspected failure before calling it a bug: reproduce live, or cite exact `file:line` plus read-only runtime receipts (logs, snapshots, screenshots, config). Split findings strictly into **verified failures**, **friction**, and **untested hypotheses**. When access or mutation limits prevent live execution, label the run a code and read-only review rather than executed QA.
+
+Deduplicate by root cause. When fixing is in scope, finish discovery first, inspect every caller of shared code, apply the smallest root-cause fix, rerun the reproducer, and leave one focused regression check for durable logic.
 
 ## Deliver
 
-Write a fresh numbered report in the project's existing scratch area (for example `.notes/qa-01.md`); use a temporary folder when the project has no scratch convention. Do not overwrite another run.
+Write a fresh numbered report in the project's scratch area (for example `.notes/qa-01.md`, or a scratch/artifact report when the project has no scratch convention), keeping prior runs intact.
 
 Include:
-- Target, environment/account context without credentials, and executed lens coverage.
-- Useful findings ordered by impact, each with reproduction and evidence; mark fixed, open, or unverified.
-- One easy manual QA walkthrough with the exact link or artifact, input, and binary expected result.
-- Material coverage gaps. Zero findings means none observed within this coverage, not proof of no bugs.
+- Target, credential-free environment context, and persona/seam coverage.
+- Findings deduplicated by root cause and ordered by impact, each with reproducer, evidence, and status (`fixed`, `open`, or `unverified`).
+- Adversarial user stories to cut our teeth on: actor, realistic trigger, current failure, and a binary pass condition.
+- One short manual QA walkthrough with exact link or command, input, and binary expected result.
+- Material coverage gaps (zero findings covers only the tested paths).
 
-End with the report link and the few findings or blockers the user needs to act on.
+End the reply with the report link and the few top findings or blockers needing action.
